@@ -1,4 +1,9 @@
-"""Serve DMS frontend on port 7080 and proxy /api/dms to the backend."""
+"""Serve DMS frontend on port 7080 and proxy /api/dms to the backend.
+
+Supports both:
+  http://localhost:7080/login.html
+  http://localhost:7080/dms/login.html
+"""
 
 from __future__ import annotations
 
@@ -50,10 +55,17 @@ class DmsHandler(BaseHTTPRequestHandler):
             return
         self.send_error(405, "Method Not Allowed")
 
-    def _serve_static(self) -> None:
+    def _static_path(self) -> str:
         path = urlsplit(self.path).path
+        # Local + gateway-style /dms prefix
+        if path == "/dms" or path.startswith("/dms/"):
+            path = path[4:] or "/"
         if path in ("", "/"):
             path = "/index.html"
+        return path
+
+    def _serve_static(self) -> None:
+        path = self._static_path()
         file_path = (ROOT / path.lstrip("/")).resolve()
         if not str(file_path).startswith(str(ROOT)) or not file_path.is_file():
             self.send_error(404, "Not Found")
@@ -104,7 +116,7 @@ class DmsHandler(BaseHTTPRequestHandler):
     def _cors(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, internalJWT")
 
     def log_message(self, format: str, *args) -> None:
         print(f"[dms-ui] {self.address_string()} - {format % args}")
@@ -119,8 +131,9 @@ def main() -> None:
 
     DmsHandler.backend_url = args.backend.rstrip("/")
     server = ThreadingHTTPServer((args.host, args.port), DmsHandler)
-    print(f"DMS UI: http://localhost:{args.port}/")
-    print(f"API proxy: /api/dms/** -> {DmsHandler.backend_url}/api/dms/**")
+    print(f"DMS UI:  http://localhost:{args.port}/")
+    print(f"DMS UI:  http://localhost:{args.port}/dms/")
+    print(f"API:     /api/dms/** -> {DmsHandler.backend_url}/api/dms/**")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
