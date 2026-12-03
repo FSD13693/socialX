@@ -1,5 +1,5 @@
 # DMS UI + API on ports 80/7080 (matches gateway /dms and /api/dms → :7080)
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
@@ -8,10 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY backend/requirements.txt /app/backend/requirements.txt
+COPY backend/requirements.prod.txt /app/backend/requirements.prod.txt
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r /app/backend/requirements.txt \
-    && pip install --no-cache-dir "uvicorn[standard]"
+    && pip install --no-cache-dir -r /app/backend/requirements.prod.txt
 
 COPY backend/ /app/backend/
 COPY frontend/ /usr/share/nginx/html/
