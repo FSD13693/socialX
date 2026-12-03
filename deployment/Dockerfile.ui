@@ -1,14 +1,14 @@
-# DMS frontend UI image (served on port 7080)
+# DMS frontend UI image (ports 80 and 7080)
 FROM nginx:1.27-alpine
 
 COPY deployment/nginx-ui.conf /etc/nginx/conf.d/default.conf
 COPY frontend/ /usr/share/nginx/html/
 
-EXPOSE 7080
+EXPOSE 80 7080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD wget -qO- http://127.0.0.1:7080/health || exit 1
+    CMD wget -qO- http://127.0.0.1:7080/health || wget -qO- http://127.0.0.1:80/health || exit 1
 
-# Run nginx directly — avoids BusyBox ash "illegal option --" from /docker-entrypoint.sh
-ENTRYPOINT ["nginx"]
-CMD ["-g", "daemon off;"]
+# Clear nginx image entrypoint — BusyBox ash hits "illegal option --" on /docker-entrypoint.sh
+ENTRYPOINT []
+CMD ["nginx", "-g", "daemon off;"]

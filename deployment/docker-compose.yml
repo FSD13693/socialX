@@ -78,10 +78,12 @@ services:
     container_name: social-crm-ui
     ports:
       - "7080:7080"
+      - "8080:80"
     depends_on:
       - backend
     networks:
       - crm-network
+    # Do not set entrypoint/command — image runs nginx directly
 
   # Nginx Web Server (Optional)
   nginx:
