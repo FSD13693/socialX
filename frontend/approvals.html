@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Approvals &amp; team live view</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <main class="sx-main" data-sx-content>
+        <div class="sx-page">
+            <header class="sx-header">
+                <div><div class="sx-eyebrow" id="eyebrow">Supervisor</div><h1>Approvals &amp; team live view</h1></div>
+                <div class="sx-actions">
+                    <button type="button" class="sx-btn" id="rulesBtn">Approval rules</button>
+                    <button type="button" class="sx-btn" id="reassignBtn">Reassign in bulk</button>
+                </div>
+            </header>
+            <div class="sx-kpis" id="kpis"></div>
+            <div class="sx-row">
+                <section class="sx-card" aria-label="Pending replies" style="flex:1 1 320px;max-width:400px;overflow:hidden">
+                    <div class="sx-card-head">Pending replies<small>Oldest first</small></div>
+                    <div id="pendingList"><div class="sx-spinner"></div></div>
+                </section>
+                <section class="sx-card sx-card-pad" aria-label="Review reply" id="review" style="flex:999 1 440px;min-width:0;display:flex;flex-direction:column;gap:14px"></section>
+            </div>
+            <section class="sx-card" aria-label="Team live view" style="overflow:hidden">
+                <div class="sx-card-head">Team live view<small>Click an agent to see their open work (read-only)</small></div>
+                <div class="sx-table-scroll"><table class="sx-table" style="min-width:720px">
+                    <thead><tr><th>Agent</th><th>Status</th><th>Open</th><th>Handled today</th><th>Median FRT</th><th>SLA risk</th><th>Avg sentiment shift</th><th>Working on</th></tr></thead>
+                    <tbody id="teamBody"><tr><td colspan="8"><div class="sx-spinner"></div></td></tr></tbody>
+                </table></div>
+            </section>
+        </div>
+    </main>
+</div>
+<script src="app.js"></script>
+<script src="approvals.js"></script>
+</body>
+</html>

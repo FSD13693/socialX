@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Keyword monitoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body class="sx-legacy" data-page="monitoring">
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <div class="sx-main">
+        <div class="sx-page">
+            <header class="sx-header">
+                <div><div class="sx-eyebrow">Listening · saved keywords and Instagram hashtag discovery</div><h1 id="pageTitle">Keyword monitoring</h1></div>
+                <div class="sx-actions"><a class="sx-btn" href="listening.html">Listening setup</a><span id="userName" class="sx-sub"></span></div>
+            </header>
+            <main>
+                <div id="monitoring-tab">
+                    <div class="interactions-container mb-4">
+                        <h2>Captured interaction monitoring</h2>
+                        <p class="text-muted">Saved terms match literal text in captured interactions. This does not discover posts outside connected accounts.</p>
+                        <form id="termForm" class="d-flex gap-2 mb-3" data-admin-only="true">
+                            <label class="visually-hidden" for="newMonitoringTerm">Keyword, hashtag, or brand</label>
+                            <input id="newMonitoringTerm" class="form-control" maxlength="100" placeholder="Keyword, hashtag, or brand" required>
+                            <button class="btn btn-primary" type="submit">Add term</button>
+                        </form>
+                        <div class="d-flex gap-2 mb-3">
+                            <label class="visually-hidden" for="monitoringTermSelect">Monitoring term</label>
+                            <select id="monitoringTermSelect" class="form-select"><option value="">No terms configured</option></select>
+                            <button type="button" class="btn btn-outline-danger" data-admin-only="true" onclick="deleteMonitoringTerm()">Delete term</button>
+                        </div>
+                        <div id="loadingSpinner" class="loading-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>
+                        <div class="table-responsive"><table id="interactionsTable">
+                            <thead><tr><th>Customer</th><th>Platform</th><th>Message</th><th>Type</th><th>Status</th><th>Time</th><th>Action</th></tr></thead>
+                            <tbody id="interactionsBody"></tbody>
+                        </table></div>
+                        <nav id="interactionPagination" class="d-flex justify-content-between align-items-center mt-3" aria-label="Monitoring pages"></nav>
+                    </div>
+                    <div class="interactions-container" data-admin-only="true">
+                        <h2>Instagram hashtag discovery</h2>
+                        <p class="text-muted">Manual search of public recent media; results are not tickets and cannot be replied to through hashtag search. Meta approval and a separate Facebook user token are required. Searches count toward Meta's 30-unique-hashtag limit per account in seven days.</p>
+                        <label for="hashtagAccount" class="form-label">Active Instagram account</label>
+                        <select id="hashtagAccount" class="form-select mb-3"></select>
+                        <form id="hashtagTokenForm" class="mb-3">
+                            <label for="hashtagToken" class="form-label">Facebook user access token for hashtag search</label>
+                            <div class="d-flex gap-2"><input id="hashtagToken" class="form-control" type="password" maxlength="2000" autocomplete="off" required>
+                                <button class="btn btn-outline-primary" type="submit">Save token</button>
+                                <button class="btn btn-outline-danger" type="button" onclick="deleteHashtagToken()">Remove token</button>
+                            </div>
+                        </form>
+                        <form id="hashtagSearchForm" class="mb-3">
+                            <label for="hashtagSearch" class="form-label">Hashtag</label>
+                            <div class="d-flex gap-2"><input id="hashtagSearch" class="form-control" maxlength="100" placeholder="#brand" required>
+                                <button class="btn btn-primary" type="submit">Search Meta</button>
+                            </div>
+                        </form>
+                        <div id="hashtagResults" aria-live="polite"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="interactionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Interaction details</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-primary" id="createTicketButton" onclick="createTicket()">Create ticket</button></div>
+    </div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script src="legacy.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

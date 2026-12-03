@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Listening setup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <main class="sx-main" data-sx-content>
+        <div class="sx-page">
+            <header class="sx-header">
+                <div><div class="sx-eyebrow">Admin &amp; Manager · changes apply to new mentions immediately</div><h1>Listening setup</h1></div>
+                <div class="sx-actions">
+                    <a class="sx-btn" href="monitoring.html">Keyword monitoring</a>
+                    <button type="button" class="sx-btn" id="testBtn">Test on last 7 days</button>
+                    <button type="button" class="sx-btn sx-btn-primary" id="saveBtn">Save &amp; apply</button>
+                </div>
+            </header>
+            <div class="sx-row">
+                <div class="sx-col" style="flex:999 1 520px">
+                    <section class="sx-card sx-card-pad" aria-label="Tracked entities">
+                        <div class="sx-between" style="margin-bottom:12px"><h2 class="sx-title">What we listen for</h2>
+                            <button type="button" class="sx-btn sx-btn-md sx-btn-dashed" id="addEntity">+ Add entity</button></div>
+                        <div id="entities"><div class="sx-spinner"></div></div>
+                    </section>
+                    <section class="sx-card sx-card-pad" aria-label="Relevance preview">
+                        <div class="sx-between"><h2 class="sx-title">Relevance preview</h2>
+                            <div class="sx-seg" role="tablist" id="previewTabs"></div></div>
+                        <div class="sx-stack" style="margin-top:12px;gap:8px" id="preview"></div>
+                        <div class="sx-sub" style="margin-top:10px">Wrong call? Mark it — your corrections override the filter for that mention and are saved for review.</div>
+                    </section>
+                </div>
+                <aside style="flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:16px">
+                    <section class="sx-card sx-card-pad sx-stack" aria-label="Noise filter">
+                        <h2 class="sx-title">Relevance filter</h2>
+                        <label class="sx-toggle">Discard irrelevant tag &amp; hashtag hits<input type="checkbox" id="fDiscard"></label>
+                        <label class="sx-toggle">Only route posts with brand / leader sentiment<input type="checkbox" id="fSentiment"></label>
+                        <label class="sx-toggle">Detect same person across new handles<input type="checkbox" id="fAliases"></label>
+                        <label class="sx-label" style="font-size:13px;color:inherit">Relevance threshold · <b id="thrValue">70</b><input type="range" id="fThreshold" min="40" max="95" value="70" style="margin-top:8px"></label>
+                        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center">
+                            <div style="background:#E3F4EC;border-radius:8px;padding:10px"><b style="font-size:18px;color:#166534" id="keptDay">0</b><div style="font-size:11px;color:#166534">kept / day</div></div>
+                            <div style="background:#F1F5F9;border-radius:8px;padding:10px"><b style="font-size:18px;color:#334155" id="droppedDay">0</b><div style="font-size:11px;color:#334155">discarded / day</div></div>
+                        </div>
+                        <div class="sx-sub" id="noiseNote">Rules apply only when at least one entity is configured. Posts on your own connected accounts and direct messages are always kept.</div>
+                    </section>
+                    <section class="sx-card sx-card-pad" aria-label="Sources">
+                        <h2 class="sx-title" style="margin-bottom:10px">Sources &amp; content types</h2>
+                        <div id="sources"><div class="sx-spinner"></div></div>
+                        <a class="sx-btn sx-btn-dashed sx-btn-block" style="margin-top:12px" href="admin.html#integrations">+ Add source (connect account)</a>
+                    </section>
+                </aside>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="app.js"></script>
+<script src="listening.js"></script>
+</body>
+</html>

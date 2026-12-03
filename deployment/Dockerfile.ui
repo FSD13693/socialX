@@ -1,0 +1,12 @@
+# DMS frontend UI image (served on port 7080)
+FROM nginx:1.27-alpine
+
+COPY deployment/nginx-ui.conf /etc/nginx/conf.d/default.conf
+COPY frontend/ /usr/share/nginx/html/
+
+EXPOSE 7080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:7080/health || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]

@@ -1,0 +1,52 @@
+name: Prod Build and Publish Docker Image
+
+on:
+    workflow_dispatch:
+        inputs:
+            tag:
+                required: true
+                type: string
+                description: Tag to be added to the Docker image (latest/v1.0.0)
+
+env:
+    REGION_NAME: ap-south-1
+
+jobs:
+    build-and-push-docker-image:
+        name: Build and push Docker image to ECR
+        runs-on: ubuntu-latest
+        permissions:
+            id-token: write
+            contents: read
+            actions: read
+        steps:
+            - uses: actions/checkout@v3
+
+            - name: Configure AWS credentials
+              id: config-aws-creds
+              env:
+                  ACCOUNT_ID: '983282673281'
+              uses: aws-actions/configure-aws-credentials@v1
+              with:
+                  aws-region: ${{ env.REGION_NAME }}
+                  role-to-assume: arn:aws:iam::${{ env.ACCOUNT_ID }}:role/GithubActionsRole
+                  role-session-name: GatewayServiceDockerBuildSession
+                  mask-aws-account-id: 'no'
+
+            - name: Login to Amazon ECR
+              id: login-ecr
+              uses: aws-actions/amazon-ecr-login@v1
+
+            - name: Build, tag, and push image to Amazon ECR
+              id: build-publish-image
+              env:
+                  ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+                  IMAGE_NAME: dt-ui
+                  IMAGE_TAG: ${{ github.sha }}
+              run: |
+                  docker build --rm \
+                               -f deployment/Dockerfile.ui \
+                               -t ${{ env.ECR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.tag }} \
+                               .
+
+                  docker push --all-tags ${{ env.ECR_REGISTRY }}/${{ env.IMAGE_NAME }}

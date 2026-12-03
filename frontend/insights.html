@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Brand insights</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <main class="sx-main" data-sx-content>
+        <div class="sx-page">
+            <header class="sx-header">
+                <div><div class="sx-eyebrow" id="eyebrow">Manager · all connected channels</div><h1>Brand insights</h1></div>
+                <div class="sx-actions">
+                    <div class="sx-periods" role="group" aria-label="Period" id="periods"></div>
+                    <button type="button" class="sx-btn" id="scheduleBtn">Schedule report</button>
+                    <button type="button" class="sx-btn" id="exportBtn">Export CSV</button>
+                    <button type="button" class="sx-btn sx-btn-dark" id="shareBtn">Share link (no login)</button>
+                </div>
+            </header>
+            <div id="customRange" class="sx-card sx-card-pad sx-wrap" hidden>
+                <label class="sx-label">From <input class="sx-input" type="date" id="dateFrom" style="width:auto"></label>
+                <label class="sx-label">To <input class="sx-input" type="date" id="dateTo" style="width:auto"></label>
+                <button type="button" class="sx-btn sx-btn-primary" id="applyRange" style="align-self:flex-end">Apply</button>
+            </div>
+            <div id="content" class="sx-page" style="padding:0"><div class="sx-spinner"></div></div>
+        </div>
+    </main>
+</div>
+<script src="app.js"></script>
+<script src="insights-view.js"></script>
+<script src="insights.js"></script>
+</body>
+</html>

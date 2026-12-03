@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Unified Inbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <main class="sx-main" data-sx-content>
+        <header class="sx-topbar">
+            <label class="sx-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6478" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                <input id="searchBox" type="search" placeholder="Search mentions, customers, tickets, order IDs, phone…" aria-label="Search inbox">
+            </label>
+            <div class="sx-wrap">
+                <select id="channelFilter" class="sx-select" style="width:auto" aria-label="Channel filter"><option value="">All channels</option></select>
+                <select id="languagePref" class="sx-select" style="width:auto" aria-label="My language"></select>
+            </div>
+            <div class="sx-user">
+                <button type="button" id="presenceBtn" class="sx-chip pos sx-chip-lg" style="border:0;font-weight:600" title="Click to change availability">● Available</button>
+                <div class="sx-avatar" id="topAvatar">?</div>
+                <div class="sx-user-meta"><b id="topName"></b><br><span id="topRole"></span></div>
+            </div>
+        </header>
+        <div class="sx-inbox">
+            <section class="sx-queue" aria-label="Queue">
+                <div class="sx-queue-tabs" id="queueTabs"></div>
+                <div class="sx-queue-meta"><span id="queueSorted">Sorted by SLA risk</span><span id="queueTotal"></span></div>
+                <div class="sx-queue-list" id="queueList"><div class="sx-spinner" role="status" aria-label="Loading"></div></div>
+            </section>
+            <section class="sx-convo" id="convo" aria-label="Conversation" aria-live="polite"></section>
+            <aside class="sx-360" id="panel360" aria-label="Customer 360"></aside>
+        </div>
+    </main>
+</div>
+<script src="app.js"></script>
+<script src="inbox.js"></script>
+</body>
+</html>

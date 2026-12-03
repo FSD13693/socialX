@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Shared brand insights</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-public">
+    <header class="sx-header">
+        <div><div class="sx-eyebrow">Shared report · read-only · no login required</div><h1>Brand insights</h1></div>
+        <div class="sx-brand" style="padding:0"><div class="sx-brand-mark">X</div><div><div class="sx-brand-name" style="color:#111827">SocialX</div></div></div>
+    </header>
+    <div id="content" class="sx-page" style="padding:0"><div class="sx-spinner"></div></div>
+</div>
+<script src="insights-view.js"></script>
+<script>
+(async function () {
+    const content = document.getElementById("content");
+    const token = new URLSearchParams(location.search).get("token");
+    const api = localStorage.getItem("apiUrl") || "/api/dms";
+    if (!token) { content.innerHTML = '<div class="sx-card sx-empty"><b>Missing link</b>This share link is incomplete.</div>'; return; }
+    try {
+        const response = await fetch(`${api}/public/insights?token=${encodeURIComponent(token)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "This share link is invalid or has expired.");
+        document.querySelector(".sx-eyebrow").textContent = `Shared report · ${data.period} · read-only · no login required`;
+        content.innerHTML = SXInsightsView.render(data, { editable: false });
+    } catch (error) {
+        content.innerHTML = `<div class="sx-card sx-empty"><b>Report unavailable</b>${String(error.message).replace(/[<>&]/g, "")}</div>`;
+    }
+})();
+</script>
+</body>
+</html>

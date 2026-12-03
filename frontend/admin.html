@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialX — Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="socialx.css">
+</head>
+<body>
+<div class="sx-shell">
+    <nav id="sidebar" class="sx-nav" aria-label="Main"></nav>
+    <main class="sx-main" data-sx-content>
+        <div class="sx-page">
+            <header class="sx-header">
+                <div><div class="sx-eyebrow">Admin · team, channels and workspace rules</div><h1>Administration</h1></div>
+            </header>
+            <div class="sx-tabs" role="tablist" aria-label="Admin sections">
+                <button type="button" class="sx-tab is-active" role="tab" data-tab="team" aria-selected="true">Team</button>
+                <button type="button" class="sx-tab" role="tab" data-tab="permissions" aria-selected="false">Roles &amp; permissions</button>
+                <button type="button" class="sx-tab" role="tab" data-tab="integrations" aria-selected="false">Integrations</button>
+                <button type="button" class="sx-tab" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+                <button type="button" class="sx-tab" role="tab" data-tab="audit" aria-selected="false">Audit log</button>
+            </div>
+
+            <div class="sx-tab-panel" id="panel-team" role="tabpanel">
+                <div class="sx-stats" id="userStats" aria-live="polite"></div>
+                <section class="sx-card" aria-label="Users" style="overflow:hidden">
+                    <div class="sx-between" style="padding:14px 16px">
+                        <b id="usersCount">Team members</b>
+                        <div class="sx-wrap">
+                            <input class="sx-input" id="userSearch" placeholder="Search name, email, username" aria-label="Search users" style="width:240px;height:38px">
+                            <select class="sx-select sx-select-sm" id="userRoleFilter" aria-label="Filter by role" style="height:38px">
+                                <option value="">All roles</option><option value="admin">Admin</option><option value="manager">Manager</option><option value="team_leader">Supervisor</option><option value="agent">Agent</option></select>
+                            <select class="sx-select sx-select-sm" id="userStatusFilter" aria-label="Filter by status" style="height:38px">
+                                <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                            <button type="button" class="sx-btn sx-btn-primary" id="addUserBtn">+ Add user</button>
+                        </div>
+                    </div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="min-width:960px">
+                        <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Brands</th><th>Channels</th><th>Max open</th><th>Approval needed</th><th>Last active</th><th>Actions</th></tr></thead>
+                        <tbody id="usersBody"><tr><td colspan="9"><div class="sx-spinner"></div></td></tr></tbody>
+                    </table></div>
+                </section>
+            </div>
+
+            <div class="sx-tab-panel" id="panel-permissions" role="tabpanel" hidden>
+                <section class="sx-card sx-card-pad" aria-label="Role permissions" id="permissions">
+                    <div class="sx-between"><h2 class="sx-title">Role permissions</h2><span class="sx-sub">Click a cell to toggle · changes apply immediately</span></div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="margin-top:10px;min-width:520px" id="permTable"></table></div>
+                </section>
+            </div>
+
+            <div class="sx-tab-panel" id="panel-integrations" role="tabpanel" hidden>
+                <section class="sx-card" aria-label="Social accounts" style="overflow:hidden">
+                    <div class="sx-between" style="padding:14px 16px">
+                        <div><b id="accountsCount">Connected accounts</b><div class="sx-sub">Channels that feed the inbox. Tokens are stored encrypted and can't be displayed again.</div></div>
+                        <button type="button" class="sx-btn sx-btn-primary" id="connectBtn">+ Connect account</button>
+                    </div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="min-width:860px">
+                        <thead><tr><th>Platform</th><th>Account</th><th>Status</th><th>Scopes</th><th>Last sync</th><th>Actions</th></tr></thead>
+                        <tbody id="accountsBody"><tr><td colspan="6"><div class="sx-spinner"></div></td></tr></tbody>
+                    </table></div>
+                </section>
+                <div class="sx-alert warn" style="font-size:12.5px">Use a private, persistent <code>SECRET_KEY</code> before connecting real accounts. Changing it later makes stored tokens unreadable. Token permissions must be verified with the platform provider.</div>
+                <div class="sx-sub">Keyword and hashtag monitoring lives in <a href="monitoring.html">Keyword monitoring</a>; brand and competitor tracking in <a href="listening.html">Listening setup</a>.</div>
+            </div>
+
+            <div class="sx-tab-panel" id="panel-settings" role="tabpanel" hidden>
+            <section class="sx-card sx-card-pad sx-stack" aria-label="Ticket automation" id="tickets">
+                <h2 class="sx-title">Ticket automation</h2>
+                <div class="sx-sub">How new conversations become tickets. Applies to accounts connected by this administrator.</div>
+                <label class="sx-label" style="max-width:320px">Platform sync interval (minutes)<input class="sx-input" id="syncInterval" type="number" min="1" max="1440"></label>
+                <label class="sx-toggle">Automatically create tickets<input type="checkbox" id="autoCreate"></label>
+                <label class="sx-toggle">Enable automatic assignment<input type="checkbox" id="autoAssign"></label>
+                <label class="sx-toggle">Require approval before sending any response<input type="checkbox" id="requireApproval"></label>
+                <div class="sx-alert info" style="font-size:12px">Approval for agent replies is enforced. Automated sync and automatic assignment are stored but not yet enforced. Fine-grained approval rules are below.</div>
+                <div><button type="button" class="sx-btn sx-btn-primary" id="ticketSave">Save ticket settings</button></div>
+            </section>
+            <div class="sx-row">
+                <aside style="flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:16px">
+                    <section class="sx-card sx-card-pad sx-stack" aria-label="Generative AI" id="ai">
+                        <h2 class="sx-title">Generative AI provider</h2>
+                        <label class="sx-label">Model provider<select class="sx-select" id="aiProvider"><option value="byok">Bring your own API key</option><option value="managed">cXfirst managed</option></select></label>
+                        <div><div class="sx-between" style="font-size:13px"><span>Monthly tokens</span><b id="aiUsage">0 / 5M</b></div>
+                            <div class="sx-bar" style="margin-top:6px"><span id="aiBar" style="width:0%"></span></div>
+                            <div class="sx-sub" style="margin-top:6px">Alert admins at <input class="sx-input" id="aiAlert" type="number" min="10" max="100" style="width:64px;height:28px;display:inline-block;padding:0 6px"> % · <input class="sx-input" id="aiCap" type="number" min="100" style="width:80px;height:28px;display:inline-block;padding:0 6px"> tokens / reply cap</div></div>
+                        <label class="sx-label">Monthly token budget<input class="sx-input" id="aiBudget" type="number" min="1000"></label>
+                        <label class="sx-toggle">Mask customer PII before sending to model<input type="checkbox" id="aiMask"></label>
+                        <div class="sx-alert info" style="font-size:12px">No generative model is connected yet — reply drafts come from rule-based templates. These limits are stored for when a provider is configured.</div>
+                        <button type="button" class="sx-btn sx-btn-primary" id="aiSave">Save AI settings</button>
+                    </section>
+                    <section class="sx-card sx-card-pad sx-stack" aria-label="Approval rules" id="approval">
+                        <h2 class="sx-title">Approval rules</h2>
+                        <label class="sx-toggle">Reply mentions money, refund or voucher → Supervisor<input type="checkbox" id="ruleMoney"></label>
+                        <label class="sx-toggle">Reply on a leadership post → Supervisor<input type="checkbox" id="ruleLeader"></label>
+                        <label class="sx-toggle"><span>Agent in first <input class="sx-input" id="ruleDays" type="number" min="1" max="365" style="width:64px;height:28px;display:inline-block;padding:0 6px"> days → all replies</span><input type="checkbox" id="ruleNew"></label>
+                        <label class="sx-toggle"><span>Author has <input class="sx-input" id="ruleReach" type="number" min="100" style="width:90px;height:28px;display:inline-block;padding:0 6px"> + followers → Manager</span><input type="checkbox" id="ruleReachOn"></label>
+                        <label class="sx-label">First-response SLA target (minutes)<input class="sx-input" id="slaMinutes" type="number" min="5" max="1440"></label>
+                        <button type="button" class="sx-btn sx-btn-primary" id="ruleSave">Save rules</button>
+                    </section>
+                </aside>
+            </div>
+            <div class="sx-row">
+                <section class="sx-card sx-card-pad sx-stack" aria-label="Profanity and abuse control" id="abuse" style="flex:1 1 440px;min-width:0">
+                    <div class="sx-between"><h2 class="sx-title">Profanity &amp; abuse control</h2><span class="sx-chip pos" style="font-size:12px;padding:3px 10px">Real-time · always on</span></div>
+                    <div class="sx-note"><b>Outgoing:</b> every reply is checked as it's typed and again at send. Abusive text can't be posted by any role, admins included. There is no override; every attempt is logged.</div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="min-width:420px"><thead><tr><th>Detected in incoming content</th><th>Action</th></tr></thead><tbody id="abuseRows"></tbody></table></div>
+                    <div><div class="sx-sub" style="font-weight:600;margin-bottom:6px">WORD LISTS (incl. transliterated Hinglish / regional)</div><div class="sx-wrap" id="wordLists"></div>
+                        <input type="file" id="listFile" accept=".txt,.csv,text/plain" hidden></div>
+                    <label class="sx-toggle">Context check — hide threats and harassment phrases even without banned words<input type="checkbox" id="abContext"></label>
+                    <label class="sx-toggle">Notify supervisor when an agent's draft is blocked<input type="checkbox" id="abNotify"></label>
+                    <button type="button" class="sx-btn sx-btn-primary" id="abuseSave">Save abuse settings</button>
+                </section>
+                <section class="sx-card sx-card-pad sx-stack" aria-label="Language and translation" id="language" style="flex:1 1 440px;min-width:0">
+                    <h2 class="sx-title">Language &amp; auto-translation</h2>
+                    <label class="sx-toggle">Auto-detect customer language on every message<input type="checkbox" id="lgDetect"></label>
+                    <label class="sx-toggle">Translate incoming into each user's preferred language<input type="checkbox" id="lgTranslate"></label>
+                    <label class="sx-label">Default reply language<select class="sx-select" id="lgDefault">
+                        <option value="customer">Customer's language (agent writes in own language)</option><option value="agent">Agent's language</option><option value="brand">Brand default: English</option></select></label>
+                    <label class="sx-toggle">Show translated preview before sending<input type="checkbox" id="lgPreview"></label>
+                    <div><div class="sx-sub" style="font-weight:600;margin-bottom:6px">ENABLED LANGUAGES</div><div class="sx-wrap" id="langChips"></div></div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="min-width:360px"><thead><tr><th>User</th><th>Preferred language</th></tr></thead><tbody id="langUsers"></tbody></table></div>
+                    <div class="sx-alert info" style="font-size:12px">Language is detected from the message script (e.g. Devanagari → Hindi). Machine translation needs a translation provider, which isn't connected yet.</div>
+                    <button type="button" class="sx-btn sx-btn-primary" id="langSave">Save language settings</button>
+                </section>
+            </div>
+            </div>
+
+            <div class="sx-tab-panel" id="panel-audit" role="tabpanel" hidden>
+                <section class="sx-card" aria-label="Audit log" style="overflow:hidden">
+                    <div class="sx-between" style="padding:14px 16px">
+                        <b id="auditCount">Audit log</b>
+                        <select class="sx-select sx-select-sm" id="auditFilter" aria-label="Filter audit log" style="height:38px">
+                            <option value="">All actions</option><option value="user.">Users</option><option value="platform.">Integrations</option><option value="settings.">Settings</option><option value="permissions.">Permissions</option><option value="abuse.">Abuse control</option></select>
+                    </div>
+                    <div class="sx-table-scroll"><table class="sx-table" style="min-width:640px">
+                        <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
+                        <tbody id="auditBody"></tbody></table></div>
+                    <div style="padding:12px 16px"><button type="button" class="sx-btn" id="auditMore" hidden>Load more</button></div>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
