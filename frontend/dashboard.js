@@ -1,4 +1,6 @@
 const API_URL = localStorage.getItem("apiUrl") || "/api/dms";
+const gw = window.SXGateway || null;
+if (gw) gw.syncAuthToken();
 let currentToken = localStorage.getItem("authToken");
 let refreshToken = localStorage.getItem("refreshToken");
 let currentUser = null;
@@ -20,7 +22,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch {
         currentUser = null;
     }
-    if (!currentToken || !currentUser) {
+    if (gw) {
+        currentToken = gw.syncAuthToken();
+        if (!currentToken) {
+            gw.requireSessionOrRedirect();
+            return;
+        }
+    } else if (!currentToken || !currentUser) {
         window.location.href = "/login.html";
         return;
     }
@@ -62,10 +70,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 async function apiCall(endpoint, method = "GET", body = null, retried = false) {
-    const options = {
-        method,
-        headers: { "Authorization": `Bearer ${currentToken}` }
-    };
+    if (gw) currentToken = gw.syncAuthToken() || currentToken;
+    const headers = gw ? gw.authHeaders() : { Authorization: `Bearer ${currentToken}` };
+    const options = { method, headers, credentials: "include" };
     if (body !== null) {
         options.headers["Content-Type"] = "application/json";
         options.body = JSON.stringify(body);
@@ -79,11 +86,16 @@ async function apiCall(endpoint, method = "GET", body = null, retried = false) {
         return null;
     }
 
-    if (response.status === 401 && !retried && refreshToken) {
+    if (response.status === 401 && !retried && refreshToken && !(gw && !gw.isLocalHost())) {
         const renewed = await renewAccessToken();
         if (renewed) return apiCall(endpoint, method, body, true);
     }
     if (response.status === 401) {
+        if (gw && !gw.isLocalHost()) {
+            gw.clearPortalTokens();
+            gw.goToGatewayLogin();
+            return null;
+        }
         localStorage.clear();
         window.location.href = "/login.html";
         return null;

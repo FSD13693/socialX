@@ -2,6 +2,9 @@
 (function () {
     const API_URL = localStorage.getItem("apiUrl") || "/api/dms";
     const state = { me: null, summary: null };
+    const gw = window.SXGateway || null;
+
+    if (gw) gw.syncAuthToken();
 
     const NAV = [
         { key: "inbox", label: "Inbox", href: "inbox.html", badge: "awaiting_reply", show: () => true },
@@ -128,15 +131,32 @@
     }
 
     function clearSession() {
-        ["authToken", "refreshToken", "user"].forEach(key => localStorage.removeItem(key));
+        if (gw) {
+            gw.clearPortalTokens();
+            return;
+        }
+        ["authToken", "refreshToken", "user", "jwtToken", "internalJWT"].forEach(key => localStorage.removeItem(key));
     }
 
     function toLogin() {
         clearSession();
+        if (gw && !gw.isLocalHost()) {
+            gw.goToGatewayLogin();
+            return;
+        }
         window.location.href = "login.html";
     }
 
+    function requestHeaders(extra = {}) {
+        if (gw) return gw.authHeaders(extra);
+        const token = localStorage.getItem("authToken");
+        const headers = { ...extra };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        return headers;
+    }
+
     async function renewToken() {
+        if (gw && gw.isGatewaySession() && !gw.isLocalHost()) return false;
         const refresh = localStorage.getItem("refreshToken");
         if (!refresh) return false;
         try {
@@ -165,9 +185,9 @@
 
     /** Returns parsed JSON (or true for 204). With {throw:true} errors throw; otherwise a toast shows and null is returned. */
     async function api(path, { method = "GET", body = null, quiet = false, throwOnError = false, retried = false, raw = false } = {}) {
-        const token = localStorage.getItem("authToken");
-        const headers = { Authorization: `Bearer ${token}` };
-        const init = { method, headers };
+        if (gw) gw.syncAuthToken();
+        const headers = requestHeaders();
+        const init = { method, headers, credentials: "include" };
         if (body !== null) {
             headers["Content-Type"] = "application/json";
             init.body = JSON.stringify(body);
@@ -238,6 +258,10 @@
 
     async function signOut() {
         if (!(await confirmDialog("Sign out of SocialX?", { confirmLabel: "Sign out" }))) return;
+        if (gw && !gw.isLocalHost()) {
+            await gw.gatewayLogout();
+            return;
+        }
         const refresh = localStorage.getItem("refreshToken");
         await api("/auth/logout", { method: "POST", body: refresh ? { refresh_token: refresh } : null, quiet: true });
         toLogin();
@@ -251,7 +275,12 @@
     }
 
     async function boot({ nav, capability, adminOnly = false } = {}) {
-        if (!localStorage.getItem("authToken")) { toLogin(); return null; }
+        if (gw) {
+            if (!gw.requireSessionOrRedirect()) return null;
+        } else if (!localStorage.getItem("authToken")) {
+            toLogin();
+            return null;
+        }
         const me = await api("/workspace/me", { quiet: true });
         if (!me) return null;
         state.me = me;

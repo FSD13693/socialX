@@ -4,8 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SocialX</title>
+    <script src="gateway-auth.js"></script>
     <script>
-        window.location.replace(localStorage.getItem("authToken") ? "inbox.html" : "login.html");
+        (function () {
+            const gw = window.SXGateway;
+            if (gw) {
+                const token = gw.syncAuthToken();
+                if (token) {
+                    window.location.replace("inbox.html");
+                    return;
+                }
+                if (!gw.isLocalHost()) {
+                    gw.goToGatewayLogin();
+                    return;
+                }
+            }
+            window.location.replace(localStorage.getItem("authToken") ? "inbox.html" : "login.html");
+        })();
     </script>
 </head>
 <body>

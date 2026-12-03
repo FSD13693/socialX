@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="socialx.css">
+    <script src="gateway-auth.js"></script>
 </head>
 <body>
 <div class="sx-auth">
@@ -46,6 +47,7 @@
 </div>
 <script>
     const API_URL = localStorage.getItem("apiUrl") || "/api/dms";
+    const gw = window.SXGateway;
     const errorMessage = document.getElementById("errorMessage");
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
@@ -58,7 +60,12 @@
         window.location.href = "inbox.html";
     }
     async function sendAuthRequest(path, body) {
-        const response = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const response = await fetch(`${API_URL}${path}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            credentials: "include"
+        });
         const data = await response.json();
         if (!response.ok) {
             const detail = data.detail || data.message || "Request failed";
@@ -84,7 +91,7 @@
             const data = await sendAuthRequest("/auth/login", { email: document.getElementById("email").value, password: document.getElementById("password").value });
             setAuthData(data, data.user);
         } catch (error) {
-            showError(error.message === "Failed to fetch" ? "Unable to reach the API. Is the backend running on port 8000?" : error.message);
+            showError(error.message === "Failed to fetch" ? "Unable to reach the API. Is the backend running?" : error.message);
             submit.disabled = false;
             submit.textContent = "Sign in";
         }
@@ -110,7 +117,17 @@
         }
     });
 
-    if (localStorage.getItem("authToken")) window.location.replace("inbox.html");
+    // Same as video-assist: reuse portal jwtToken / internalJWT behind the gateway.
+    (function bootGatewaySession() {
+        const token = gw && gw.syncAuthToken();
+        if (token) {
+            window.location.replace("inbox.html");
+            return;
+        }
+        if (gw && !gw.isLocalHost()) {
+            gw.goToGatewayLogin();
+        }
+    })();
 </script>
 </body>
 </html>
