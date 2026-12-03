@@ -7,22 +7,44 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="socialx.css">
-    <script src="gateway-auth.js"></script>
     <script>
-        // Redirect before paint when portal/gateway token already exists
+        // Inline: do not depend on gateway-auth.js being present in an old image
         (function () {
-            var gw = window.SXGateway;
-            if (!gw) return;
-            var token = gw.syncAuthToken();
-            if (token || gw.hasAnyStoredToken()) {
+            var keys = ["jwtToken", "internalJWT", "internaljwt", "authToken", "access_token", "accessToken", "id_token", "idToken", "jwt", "token"];
+            function clean(v) {
+                if (v == null) return "";
+                var s = String(v).trim();
+                if ((s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') || (s.charAt(0) === "'" && s.charAt(s.length - 1) === "'")) s = s.slice(1, -1).trim();
+                s = s.replace(/^Bearer\s+/i, "").trim();
+                return s.length >= 8 ? s : "";
+            }
+            function findToken() {
+                for (var i = 0; i < keys.length; i++) {
+                    try {
+                        var a = clean(localStorage.getItem(keys[i]));
+                        if (a) return a;
+                        var b = clean(sessionStorage.getItem(keys[i]));
+                        if (b) return b;
+                    } catch (e) {}
+                }
+                try {
+                    var q = new URLSearchParams(location.search);
+                    return clean(q.get("jwtToken") || q.get("token") || q.get("access_token") || q.get("internalJWT"));
+                } catch (e) { return ""; }
+            }
+            var token = findToken();
+            if (token) {
+                try { localStorage.setItem("authToken", token); localStorage.setItem("jwtToken", token); localStorage.setItem("internalJWT", token); } catch (e) {}
                 location.replace("inbox.html");
                 return;
             }
-            if (!gw.isLocalHost()) {
+            var host = location.hostname;
+            if (host !== "localhost" && host !== "127.0.0.1" && host !== "0.0.0.0") {
                 location.replace(location.origin + "/login");
             }
         })();
     </script>
+    <script src="gateway-auth.js"></script>
 </head>
 <body>
 <div class="sx-auth" id="localAuth" hidden>
@@ -67,8 +89,7 @@
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
 
-    // Local form only on localhost without portal token
-    if (gw && gw.isLocalHost() && !gw.syncAuthToken()) {
+    if (!gw || (gw.isLocalHost() && !gw.syncAuthToken())) {
         document.getElementById("localAuth").hidden = false;
     }
 

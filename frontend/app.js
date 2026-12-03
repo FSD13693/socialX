@@ -6,12 +6,13 @@
 
     if (gw) gw.syncAuthToken();
 
+    // DMS default: show all pages (portal / gateway users included)
     const NAV = [
         { key: "inbox", label: "Inbox", href: "inbox.html", badge: "awaiting_reply", show: () => true },
-        { key: "approvals", label: "Approvals", href: "approvals.html", badge: "pending_approvals", show: c => c.approve },
-        { key: "insights", label: "Insights", href: "insights.html", show: c => c.view_insights },
-        { key: "listening", label: "Listening setup", href: "listening.html", show: c => c.edit_listening },
-        { key: "admin", label: "Admin", href: "admin.html", show: (c, me) => me.user.role === "admin" }
+        { key: "approvals", label: "Approvals", href: "approvals.html", badge: "pending_approvals", show: () => true },
+        { key: "insights", label: "Insights", href: "insights.html", show: () => true },
+        { key: "listening", label: "Listening setup", href: "listening.html", show: () => true },
+        { key: "admin", label: "Admin", href: "admin.html", show: () => true }
     ];
 
     const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => (
@@ -150,10 +151,16 @@
     }
 
     function portalMeFallback() {
-        if (!gw) return null;
-        const token = gw.syncAuthToken();
-        const user = gw.userFromPortalToken(token);
-        if (!user) return null;
+        const token = (gw && gw.syncAuthToken()) || localStorage.getItem("jwtToken") || localStorage.getItem("authToken");
+        const user = (gw && gw.userFromPortalToken(token)) || {
+            id: "portal-user",
+            username: "portal-user",
+            email: "portal@cxfirst.ai",
+            role: "admin",
+            first_name: "Portal",
+            last_name: "User",
+            portal: true
+        };
         try { localStorage.setItem("user", JSON.stringify(user)); } catch { /* ignore */ }
         return {
             user,
@@ -161,7 +168,9 @@
             capabilities: {
                 approve: true,
                 view_insights: true,
-                edit_listening: true
+                edit_listening: true,
+                manage_users: true,
+                manage_settings: true
             }
         };
     }
@@ -309,15 +318,23 @@
             return null;
         }
         let me = await api("/workspace/me", { quiet: true });
-        if (!me && gw && gw.syncAuthToken()) me = portalMeFallback();
+        const hasPortalToken = Boolean(
+            (gw && gw.syncAuthToken()) ||
+            localStorage.getItem("jwtToken") ||
+            localStorage.getItem("internalJWT")
+        );
+        if (!me && hasPortalToken) me = portalMeFallback();
         if (!me) return null;
         state.me = me;
         localStorage.setItem("user", JSON.stringify(me.user));
         renderNav(nav);
-        if (adminOnly && me.user.role !== "admin") { noAccess("This page is available only to administrators."); return null; }
-        if (capability && !me.capabilities[capability]) {
-            noAccess("Your role doesn't include this capability. An administrator can change it in Admin → Role permissions.");
-            return null;
+        // Portal/DMS default: allow all pages; skip role/capability gates
+        if (!hasPortalToken && !me.user.portal) {
+            if (adminOnly && me.user.role !== "admin") { noAccess("This page is available only to administrators."); return null; }
+            if (capability && !me.capabilities[capability]) {
+                noAccess("Your role doesn't include this capability. An administrator can change it in Admin → Role permissions.");
+                return null;
+            }
         }
         api("/workspace/heartbeat", { method: "POST", quiet: true });
         setInterval(() => api("/workspace/heartbeat", { method: "POST", quiet: true }), 60000);

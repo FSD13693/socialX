@@ -1,0 +1,8 @@
+# Drop-in for EC2 dockerCompose — same pattern as video-assist (no command override)
+services:
+  dt-ui-service:
+    image: 983282673281.dkr.ecr.ap-south-1.amazonaws.com/dt-ui:dec26demo
+    ports:
+      - "7080:7080"
+    mem_limit: 500m
+    mem_reservation: 250m
