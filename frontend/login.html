@@ -8,9 +8,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="socialx.css">
     <script src="gateway-auth.js"></script>
+    <script>
+        // Redirect before paint when portal/gateway token already exists
+        (function () {
+            var gw = window.SXGateway;
+            if (!gw) return;
+            var token = gw.syncAuthToken();
+            if (token || gw.hasAnyStoredToken()) {
+                location.replace("inbox.html");
+                return;
+            }
+            if (!gw.isLocalHost()) {
+                location.replace(location.origin + "/login");
+            }
+        })();
+    </script>
 </head>
 <body>
-<div class="sx-auth">
+<div class="sx-auth" id="localAuth" hidden>
     <div class="sx-auth-card">
         <div class="sx-brand" style="padding:0 0 20px">
             <div class="sx-brand-mark">X</div>
@@ -51,6 +66,11 @@
     const errorMessage = document.getElementById("errorMessage");
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
+
+    // Local form only on localhost without portal token
+    if (gw && gw.isLocalHost() && !gw.syncAuthToken()) {
+        document.getElementById("localAuth").hidden = false;
+    }
 
     function showError(message) { errorMessage.textContent = message; errorMessage.hidden = false; }
     function setAuthData(data, user) {
@@ -116,18 +136,6 @@
             submit.disabled = false;
         }
     });
-
-    // Same as video-assist: reuse portal jwtToken / internalJWT behind the gateway.
-    (function bootGatewaySession() {
-        const token = gw && gw.syncAuthToken();
-        if (token) {
-            window.location.replace("inbox.html");
-            return;
-        }
-        if (gw && !gw.isLocalHost()) {
-            gw.goToGatewayLogin();
-        }
-    })();
 </script>
 </body>
 </html>

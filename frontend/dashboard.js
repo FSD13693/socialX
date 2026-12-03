@@ -92,12 +92,11 @@ async function apiCall(endpoint, method = "GET", body = null, retried = false) {
     }
     if (response.status === 401) {
         if (gw && !gw.isLocalHost()) {
-            gw.clearPortalTokens();
             gw.goToGatewayLogin();
             return null;
         }
         localStorage.clear();
-        window.location.href = "/login.html";
+        window.location.href = "login.html";
         return null;
     }
     if (!response.ok) {

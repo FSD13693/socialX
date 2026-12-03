@@ -138,13 +138,32 @@
         ["authToken", "refreshToken", "user", "jwtToken", "internalJWT"].forEach(key => localStorage.removeItem(key));
     }
 
-    function toLogin() {
-        clearSession();
+    function toLogin({ clear = true } = {}) {
+        // Never bounce a portal session onto SocialX login.html
         if (gw && !gw.isLocalHost()) {
+            if (clear) clearSession();
             gw.goToGatewayLogin();
             return;
         }
-        window.location.href = "login.html";
+        if (clear) clearSession();
+        if (!location.pathname.endsWith("login.html")) window.location.href = "login.html";
+    }
+
+    function portalMeFallback() {
+        if (!gw) return null;
+        const token = gw.syncAuthToken();
+        const user = gw.userFromPortalToken(token);
+        if (!user) return null;
+        try { localStorage.setItem("user", JSON.stringify(user)); } catch { /* ignore */ }
+        return {
+            user,
+            role_label: "Portal user",
+            capabilities: {
+                approve: true,
+                view_insights: true,
+                edit_listening: true
+            }
+        };
     }
 
     function requestHeaders(extra = {}) {
@@ -206,7 +225,15 @@
         if (response.status === 401 && !retried && (await renewToken())) {
             return api(path, { method, body, quiet, throwOnError, raw, retried: true });
         }
-        if (response.status === 401) { toLogin(); return null; }
+        if (response.status === 401) {
+            // Keep portal jwtToken; do not force SocialX login.html when behind gateway
+            if (gw && !gw.isLocalHost()) {
+                toLogin({ clear: false });
+                return null;
+            }
+            toLogin();
+            return null;
+        }
         if (!response.ok) {
             let payload = null;
             try { payload = await response.json(); } catch { /* non-JSON error */ }
@@ -281,7 +308,8 @@
             toLogin();
             return null;
         }
-        const me = await api("/workspace/me", { quiet: true });
+        let me = await api("/workspace/me", { quiet: true });
+        if (!me && gw && gw.syncAuthToken()) me = portalMeFallback();
         if (!me) return null;
         state.me = me;
         localStorage.setItem("user", JSON.stringify(me.user));

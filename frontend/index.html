@@ -7,19 +7,19 @@
     <script src="gateway-auth.js"></script>
     <script>
         (function () {
-            const gw = window.SXGateway;
+            var gw = window.SXGateway;
             if (gw) {
-                const token = gw.syncAuthToken();
-                if (token) {
-                    window.location.replace("inbox.html");
+                var token = gw.syncAuthToken();
+                if (token || gw.hasAnyStoredToken()) {
+                    location.replace("inbox.html");
                     return;
                 }
                 if (!gw.isLocalHost()) {
-                    gw.goToGatewayLogin();
+                    location.replace(location.origin + "/login");
                     return;
                 }
             }
-            window.location.replace(localStorage.getItem("authToken") ? "inbox.html" : "login.html");
+            location.replace(localStorage.getItem("authToken") ? "inbox.html" : "login.html");
         })();
     </script>
 </head>
