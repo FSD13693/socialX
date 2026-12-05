@@ -1,12 +1,10 @@
 """Seed a SocialX demo workspace through the public API.
 
-Run against a FRESH database only (the first registered user becomes the admin):
+Uses CXFirst-style gateway JWTs (no local password register/login).
 
     cd backend
     $env:DATABASE_URL = "sqlite:///./demo.db"; python main.py      # terminal 1
     python seed_demo.py --api http://localhost:8000/api/dms          # terminal 2
-
-Demo logins use the password printed at the end of the run.
 """
 
 import argparse
@@ -16,7 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-PASSWORD = "Demo@12345!"
+from app.security import mint_gateway_token
+
 USERS = [
     ("rahul", "rahul.v@acmehome.test", "Rahul", "Verma", "admin"),
     ("arjun", "arjun.n@acmehome.test", "Arjun", "Nair", "team_leader"),
@@ -33,7 +32,10 @@ def main() -> int:
     client = httpx.Client(base_url=api, timeout=30)
 
     def call(method, path, token=None, expect=(200, 201, 204), **kwargs):
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "internalJWT": token,
+        } if token else {}
         response = client.request(method, path, headers=headers, **kwargs)
         if response.status_code not in expect:
             raise SystemExit(f"{method} {path} -> {response.status_code}: {response.text[:300]}")
@@ -41,15 +43,17 @@ def main() -> int:
 
     tokens, ids = {}, {}
     for username, email, first, last, role in USERS:
-        data = call("POST", "/auth/register", json={
-            "username": username, "email": email, "password": PASSWORD,
-            "first_name": first, "last_name": last,
-        })
-        tokens[username], ids[username] = data["access_token"], data["id"]
+        token = mint_gateway_token(
+            email=email,
+            full_name=f"{first} {last}",
+            roles=["VAB", role],
+            lobs_and_locations=["*"],
+            local_role=role,
+            employee_id=username,
+        )
+        data = call("GET", "/users/me", token)
+        tokens[username], ids[username] = token, data["id"]
     admin = tokens["rahul"]
-    for username, _email, _f, _l, role in USERS[1:]:
-        if role != "agent":
-            call("PUT", f"/users/{ids[username]}", admin, json={"role": role})
     for username in ("priya", "karan", "arjun"):
         call("POST", "/workspace/heartbeat", tokens[username])
     call("PUT", f"/workspace/users/{ids['priya']}/profile", admin,
@@ -150,7 +154,7 @@ def main() -> int:
         call("POST", f"/responses/{second['id']}/submit", tokens["karan"])
 
     print("Seeded demo workspace.")
-    print(f"  Logins (password {PASSWORD}):")
+    print("  Authenticate with CXFirst gateway JWTs for:")
     for username, email, _f, _l, role in USERS:
         print(f"    {role:12} {email}")
     return 0

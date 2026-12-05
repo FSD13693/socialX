@@ -14,18 +14,9 @@ from fastapi.testclient import TestClient
 from app.database import Base, SessionLocal, engine
 from app.models import ResponseApproval
 from main import app
+from tests.auth_helpers import register
 
 API = "/api/dms"
-
-
-def register(client, username, email, password="GoodPass123!"):
-    response = client.post(
-        f"{API}/auth/register",
-        json={"username": username, "email": email, "password": password},
-    )
-    assert response.status_code == 201, response.text
-    data = response.json()
-    return data["id"], {"Authorization": f"Bearer {data['access_token']}"}
 
 
 def capture(client, headers, **overrides):

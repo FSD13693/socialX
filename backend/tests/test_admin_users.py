@@ -9,18 +9,9 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, engine
 from main import app
+from tests.auth_helpers import gateway_headers, register
 
 API = "/api/dms"
-
-
-def register(client, username, email, password="GoodPass123!"):
-    response = client.post(
-        f"{API}/auth/register",
-        json={"username": username, "email": email, "password": password},
-    )
-    assert response.status_code == 201, response.text
-    data = response.json()
-    return data["id"], {"Authorization": f"Bearer {data['access_token']}"}
 
 
 def test_admin_user_management():
@@ -49,42 +40,64 @@ def test_admin_user_management():
         assert duplicate.status_code == 409
 
         weak = client.post(
-            f"{API}/users", headers=admin, json={**new_user, "username": "weak", "email": "weak@example.test", "password": "alllowercase1!"}
+            f"{API}/users",
+            headers=admin,
+            json={
+                **new_user,
+                "username": "weak",
+                "email": "weak@example.test",
+                "password": "alllowercase1!",
+            },
         )
         assert weak.status_code == 422
 
-        login = client.post(
-            f"{API}/auth/login", json={"email": "lead.two@example.test", "password": "TempPass123!"}
+        # Gateway session for the provisioned user (password login removed).
+        lead_headers = gateway_headers(
+            "lead.two@example.test",
+            local_role="team_leader",
+            full_name="Lead Two",
+            username_hint="leadtwo",
         )
-        assert login.status_code == 200
+        lead_me = client.get(f"{API}/users/me", headers=lead_headers)
+        assert lead_me.status_code == 200
+        assert lead_me.json()["role"] == "team_leader"
 
         user_id = body["id"]
         assert (
-            client.post(f"{API}/users/{user_id}/reset-password", headers=agent, json={"password": "NewPass456!"}).status_code
+            client.post(
+                f"{API}/users/{user_id}/reset-password",
+                headers=agent,
+                json={"password": "NewPass456!"},
+            ).status_code
             == 403
         )
         assert (
-            client.post(f"{API}/users/{user_id}/reset-password", headers=admin, json={"password": "short"}).status_code
+            client.post(
+                f"{API}/users/{user_id}/reset-password",
+                headers=admin,
+                json={"password": "short"},
+            ).status_code
             == 422
         )
         assert (
-            client.post(f"{API}/users/{user_id}/reset-password", headers=admin, json={"password": "NewPass456!"}).status_code
+            client.post(
+                f"{API}/users/{user_id}/reset-password",
+                headers=admin,
+                json={"password": "NewPass456!"},
+            ).status_code
             == 204
         )
-        assert (
-            client.post(f"{API}/auth/login", json={"email": "lead.two@example.test", "password": "TempPass123!"}).status_code
-            == 401
-        )
-        assert (
-            client.post(f"{API}/auth/login", json={"email": "lead.two@example.test", "password": "NewPass456!"}).status_code
-            == 200
-        )
+
+        # Password reset still works as an admin maintenance action; auth remains gateway JWT.
+        assert client.get(f"{API}/users/me", headers=lead_headers).status_code == 200
 
         assert client.delete(f"{API}/users/{user_id}", headers=admin).status_code == 204
         assert client.get(f"{API}/users/{user_id}", headers=admin).status_code == 404
 
         actions = {
             row["action"]
-            for row in client.get(f"{API}/workspace/audit-logs?limit=100", headers=admin).json()["data"]
+            for row in client.get(
+                f"{API}/workspace/audit-logs?limit=100", headers=admin
+            ).json()["data"]
         }
         assert {"user.created", "user.password_reset", "user.deleted"} <= actions

@@ -18,16 +18,14 @@ from app.database import SessionLocal, init_db
 from app.models import TicketInteraction
 from config import settings
 from main import app
+from tests.auth_helpers import gateway_headers, register
 
 
 @pytest.fixture
 def crm():
     Base.metadata.drop_all(bind=engine)
     with TestClient(app) as client:
-        admin = client.post("/api/dms/auth/register", json={
-            "username": "admin", "email": "admin@example.test", "password": "GoodPass123!"
-        }).json()
-        headers = {"Authorization": f"Bearer {admin['access_token']}"}
+        _, headers = register(client, "admin", "admin@example.test", role="admin")
         platform = next(p for p in client.get("/api/dms/platforms", headers=headers).json()["data"]
                         if p["name"] == "facebook")
         accounts = []
@@ -74,11 +72,11 @@ def test_automatic_tickets_follow_only_same_account_reference(crm):
 
 def test_account_owner_setting_and_manual_capture(crm):
     client, headers, _ = crm
-    second = client.post("/api/dms/auth/register", json={
-        "username": "admin2", "email": "admin2@example.test", "password": "GoodPass123!"
-    }).json()
-    assert client.put(f"/api/dms/users/{second['id']}", headers=headers, json={"role": "admin"}).status_code == 200
-    second_headers = {"Authorization": f"Bearer {second['access_token']}"}
+    second_id, _ = register(client, "admin2", "admin2@example.test", role="agent")
+    assert client.put(f"/api/dms/users/{second_id}", headers=headers, json={"role": "admin"}).status_code == 200
+    second_headers = gateway_headers(
+        "admin2@example.test", local_role="admin", username_hint="admin2"
+    )
     platform = next(p for p in client.get("/api/dms/platforms", headers=headers).json()["data"]
                     if p["name"] == "facebook")
     assert client.post("/api/dms/platform-credentials", headers=second_headers, json={
@@ -273,10 +271,7 @@ def test_duplicate_legacy_links_block_index_migration(crm):
 
 def test_monitoring_terms_and_literal_captured_content_search(crm):
     client, headers, _ = crm
-    agent = client.post("/api/dms/auth/register", json={
-        "username": "agent", "email": "agent@example.test", "password": "GoodPass123!"
-    }).json()
-    agent_headers = {"Authorization": f"Bearer {agent['access_token']}"}
+    _, agent_headers = register(client, "agent", "agent@example.test", role="agent")
     assert client.post("/api/dms/monitoring/terms", headers=agent_headers,
                        json={"term": "brand"}).status_code == 403
     term = client.post("/api/dms/monitoring/terms", headers=headers, json={"term": "  #Brand  "})
@@ -383,10 +378,7 @@ def test_hashtag_failures_are_explicit_and_do_not_leak_tokens(crm, monkeypatch):
 
 def test_hashtag_and_credential_access_guards(crm, monkeypatch):
     client, headers, _ = crm
-    agent = client.post("/api/dms/auth/register", json={
-        "username": "agent", "email": "agent@example.test", "password": "GoodPass123!"
-    }).json()
-    agent_headers = {"Authorization": f"Bearer {agent['access_token']}"}
+    _, agent_headers = register(client, "agent", "agent@example.test", role="agent")
     assert client.get("/api/dms/monitoring/instagram-accounts", headers=agent_headers).status_code == 403
     assert client.post("/api/dms/monitoring/instagram-hashtags/search", headers=agent_headers,
                        json={"credential_id": "00000000-0000-0000-0000-000000000001",
@@ -394,9 +386,8 @@ def test_hashtag_and_credential_access_guards(crm, monkeypatch):
     platform = next(p for p in client.get("/api/dms/platforms", headers=headers).json()["data"]
                     if p["name"] == "instagram")
     monkeypatch.setattr(settings, "SECRET_KEY", "your-secret-key-change-in-production")
-    login = client.post("/api/dms/auth/login", json={"email": "admin@example.test", "password": "GoodPass123!"})
-    default_key_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-    result = client.post("/api/dms/platform-credentials", headers=default_key_headers, json={
+    # Same admin gateway session; credential storage still rejects weak SECRET_KEY.
+    result = client.post("/api/dms/platform-credentials", headers=headers, json={
         "platform_id": platform["id"], "business_account_id": "123",
         "business_account_name": "Instagram", "access_token": "token",
     })

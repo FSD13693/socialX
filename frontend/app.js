@@ -184,23 +184,8 @@
     }
 
     async function renewToken() {
-        if (gw && gw.isGatewaySession() && !gw.isLocalHost()) return false;
-        const refresh = localStorage.getItem("refreshToken");
-        if (!refresh) return false;
-        try {
-            const response = await fetch(`${API_URL}/auth/refresh`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ refresh_token: refresh })
-            });
-            if (!response.ok) return false;
-            const data = await response.json();
-            localStorage.setItem("authToken", data.access_token || data.token);
-            if (data.refresh_token) localStorage.setItem("refreshToken", data.refresh_token);
-            return true;
-        } catch {
-            return false;
-        }
+        // Auth is CXFirst gateway JWT only — no local refresh tokens.
+        return false;
     }
 
     function errorMessage(payload, status) {
@@ -298,9 +283,8 @@
             await gw.gatewayLogout();
             return;
         }
-        const refresh = localStorage.getItem("refreshToken");
-        await api("/auth/logout", { method: "POST", body: refresh ? { refresh_token: refresh } : null, quiet: true });
-        toLogin();
+        clearSession();
+        toLogin({ clear: false });
     }
 
     function noAccess(message) {

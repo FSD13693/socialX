@@ -51,111 +51,53 @@
     <div class="sx-auth-card">
         <div class="sx-brand" style="padding:0 0 20px">
             <div class="sx-brand-mark">X</div>
-            <div><div class="sx-brand-name" style="color:#111827">SocialX</div><div class="sx-brand-sub" style="color:#5B6478">Social listening &amp; reputation management</div></div>
+            <div><div class="sx-brand-name" style="color:#111827">SocialX</div><div class="sx-brand-sub" style="color:#5B6478">Sign in with your cXfirst portal session</div></div>
         </div>
         <div class="sx-alert bad" id="errorMessage" role="alert" hidden style="margin-bottom:14px"></div>
 
-        <form id="loginForm" class="sx-stack">
-            <h1 style="font-size:20px">Sign in</h1>
-            <label class="sx-label" for="email">Email address
-                <input type="email" class="sx-input" id="email" placeholder="you@company.com" autocomplete="username" required></label>
-            <label class="sx-label" for="password">Password
-                <input type="password" class="sx-input" id="password" placeholder="Enter your password" autocomplete="current-password" required></label>
-            <button type="submit" class="sx-btn sx-btn-primary sx-btn-block sx-btn-lg" id="loginSubmit">Sign in</button>
-            <p class="sx-sub" style="text-align:center">New to SocialX? <a href="#" id="showRegister">Create an account</a></p>
-        </form>
-
-        <form id="registerForm" class="sx-stack" hidden>
-            <h1 style="font-size:20px">Create your account</h1>
-            <p class="sx-sub">The first account on a new workspace becomes the administrator.</p>
-            <label class="sx-label" for="registerUsername">Username
-                <input id="registerUsername" class="sx-input" minlength="3" maxlength="50" pattern="[A-Za-z0-9_\-]+" required></label>
-            <div class="sx-row" style="gap:12px">
-                <label class="sx-label" for="registerFirstName" style="flex:1 1 140px">First name<input id="registerFirstName" class="sx-input" maxlength="100"></label>
-                <label class="sx-label" for="registerLastName" style="flex:1 1 140px">Last name<input id="registerLastName" class="sx-input" maxlength="100"></label>
-            </div>
-            <label class="sx-label" for="registerEmail">Email address<input id="registerEmail" type="email" class="sx-input" maxlength="255" required></label>
-            <label class="sx-label" for="registerPassword">Password<input id="registerPassword" type="password" class="sx-input" minlength="10" maxlength="72" required></label>
-            <p class="sx-sub">Use 10+ characters with uppercase, lowercase, a number, and a symbol.</p>
-            <button type="submit" class="sx-btn sx-btn-primary sx-btn-block sx-btn-lg">Create account</button>
-            <p class="sx-sub" style="text-align:center"><a href="#" id="showLogin">Back to sign in</a></p>
+        <form id="tokenForm" class="sx-stack">
+            <h1 style="font-size:20px">Local development</h1>
+            <p class="sx-sub">SocialX no longer has local email/password login. Paste a CXFirst gateway JWT (same token voice-assist uses), or open this app behind the portal.</p>
+            <label class="sx-label" for="gatewayToken">Gateway JWT
+                <textarea class="sx-input" id="gatewayToken" rows="5" placeholder="Paste internalJWT / portal token" required style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
+            </label>
+            <button type="submit" class="sx-btn sx-btn-primary sx-btn-block sx-btn-lg" id="tokenSubmit">Continue</button>
+            <p class="sx-sub" style="text-align:center">Production users are redirected to <code>/login</code> on the portal.</p>
         </form>
     </div>
 </div>
 <script>
-    const API_URL = localStorage.getItem("apiUrl") || "/api/dms";
     const gw = window.SXGateway;
     const errorMessage = document.getElementById("errorMessage");
-    const loginForm = document.getElementById("loginForm");
-    const registerForm = document.getElementById("registerForm");
+    const tokenForm = document.getElementById("tokenForm");
 
     if (!gw || (gw.isLocalHost() && !gw.syncAuthToken())) {
         document.getElementById("localAuth").hidden = false;
+    } else if (gw && !gw.isLocalHost()) {
+        gw.goToGatewayLogin();
     }
 
     function showError(message) { errorMessage.textContent = message; errorMessage.hidden = false; }
-    function setAuthData(data, user) {
-        localStorage.setItem("authToken", data.access_token || data.token);
-        if (data.refresh_token) localStorage.setItem("refreshToken", data.refresh_token);
-        localStorage.setItem("user", JSON.stringify(user));
+
+    tokenForm.addEventListener("submit", event => {
+        event.preventDefault();
+        errorMessage.hidden = true;
+        const raw = document.getElementById("gatewayToken").value;
+        const token = gw ? gw.portalToken(raw) : String(raw || "").replace(/^Bearer\s+/i, "").trim();
+        if (!token || token.length < 8) {
+            showError("Paste a valid gateway JWT.");
+            return;
+        }
+        try {
+            localStorage.setItem("authToken", token);
+            localStorage.setItem("jwtToken", token);
+            localStorage.setItem("internalJWT", token);
+            localStorage.removeItem("refreshToken");
+        } catch (error) {
+            showError("Unable to store the token in this browser.");
+            return;
+        }
         window.location.href = "inbox.html";
-    }
-    async function sendAuthRequest(path, body) {
-        const response = await fetch(`${API_URL}${path}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-            credentials: "include"
-        });
-        const data = await response.json();
-        if (!response.ok) {
-            const detail = data.detail || data.message || "Request failed";
-            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-        }
-        return data;
-    }
-    function toggle(showRegister) {
-        errorMessage.hidden = true;
-        loginForm.hidden = showRegister;
-        registerForm.hidden = !showRegister;
-    }
-    document.getElementById("showRegister").addEventListener("click", event => { event.preventDefault(); toggle(true); });
-    document.getElementById("showLogin").addEventListener("click", event => { event.preventDefault(); toggle(false); });
-
-    loginForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        errorMessage.hidden = true;
-        const submit = document.getElementById("loginSubmit");
-        submit.disabled = true;
-        submit.textContent = "Signing in…";
-        try {
-            const data = await sendAuthRequest("/auth/login", { email: document.getElementById("email").value, password: document.getElementById("password").value });
-            setAuthData(data, data.user);
-        } catch (error) {
-            showError(error.message === "Failed to fetch" ? "Unable to reach the API. Is the backend running?" : error.message);
-            submit.disabled = false;
-            submit.textContent = "Sign in";
-        }
-    });
-
-    registerForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        errorMessage.hidden = true;
-        const submit = registerForm.querySelector("button[type='submit']");
-        submit.disabled = true;
-        try {
-            const data = await sendAuthRequest("/auth/register", {
-                username: document.getElementById("registerUsername").value.trim(),
-                first_name: document.getElementById("registerFirstName").value.trim() || null,
-                last_name: document.getElementById("registerLastName").value.trim() || null,
-                email: document.getElementById("registerEmail").value.trim(),
-                password: document.getElementById("registerPassword").value
-            });
-            setAuthData(data, { id: data.id, username: data.username, email: data.email, role: data.role, first_name: data.first_name, last_name: data.last_name });
-        } catch (error) {
-            showError(error.message);
-            submit.disabled = false;
-        }
     });
 </script>
 </body>

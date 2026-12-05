@@ -11,45 +11,34 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, engine
 from main import app
+from tests.auth_helpers import register
 
 
 def test_local_phase_one_api_flow():
     Base.metadata.drop_all(bind=engine)
     with TestClient(app) as client:
-        invalid_registration = client.post(
-            "/api/dms/auth/register",
-            json={"username": "bad", "email": "not-an-email", "password": "short"},
-        )
-        assert invalid_registration.status_code == 422
-        assert invalid_registration.json()["error"] == "VALIDATION_ERROR"
+        unauthenticated = client.get("/api/dms/auth/me")
+        assert unauthenticated.status_code == 401
 
-        registration = client.post(
-            "/api/dms/auth/register",
-            json={
-                "username": "firstadmin",
-                "email": "admin@example.test",
-                "password": "GoodPass123!",
-                "role": "agent",
-            },
-        )
-        assert registration.status_code == 201, registration.text
-        admin_data = registration.json()
-        assert admin_data["role"] == "admin"
-        admin_token = admin_data["access_token"]
-        admin_headers = {"Authorization": f"Bearer {admin_token}"}
+        anonymous = client.get("/api/dms/auth/public")
+        assert anonymous.status_code == 200
+        assert anonymous.json()["message"] == "Hello anonymous user"
 
-        agent_registration = client.post(
-            "/api/dms/auth/register",
-            json={
-                "username": "agentone",
-                "email": "agent@example.test",
-                "password": "AgentPass123!",
-            },
+        admin_id, admin_headers = register(
+            client, "firstadmin", "admin@example.test", role="admin"
         )
-        assert agent_registration.status_code == 201, agent_registration.text
-        agent_headers = {
-            "Authorization": f"Bearer {agent_registration.json()['access_token']}"
-        }
+        me = client.get("/api/dms/auth/me", headers=admin_headers)
+        assert me.status_code == 200, me.text
+        assert me.json()["emailID"] == "admin@example.test"
+        assert me.json()["local_role"] == "admin"
+
+        roles = client.get("/api/dms/auth/", headers=admin_headers)
+        assert roles.status_code == 200
+        assert "VAB" in roles.json() or "admin" in roles.json()
+
+        agent_id, agent_headers = register(
+            client, "agentone", "agent@example.test", role="agent"
+        )
         assert client.get("/api/dms/users", headers=agent_headers).status_code == 403
         assert client.get("/api/dms/settings", headers=agent_headers).status_code == 403
         assert (
@@ -57,14 +46,14 @@ def test_local_phase_one_api_flow():
             == "agentone"
         )
         updated_user = client.put(
-            f"/api/dms/users/{agent_registration.json()['id']}",
+            f"/api/dms/users/{agent_id}",
             headers=admin_headers,
             json={"first_name": "Updated"},
         )
         assert updated_user.status_code == 200
         assert updated_user.json()["first_name"] == "Updated"
         self_demotion = client.put(
-            f"/api/dms/users/{admin_data['id']}",
+            f"/api/dms/users/{admin_id}",
             headers=admin_headers,
             json={"role": "agent"},
         )
@@ -249,7 +238,9 @@ def test_local_phase_one_api_flow():
 
         schema = client.get("/api/openapi.json").json()
         required_paths = {
-            "/api/dms/auth/register",
+            "/api/dms/auth/me",
+            "/api/dms/auth/",
+            "/api/dms/auth/public",
             "/api/dms/users/{user_id}",
             "/api/dms/platform-credentials",
             "/api/dms/interactions",
@@ -263,31 +254,28 @@ def test_local_phase_one_api_flow():
         }
         assert required_paths.issubset(schema["paths"])
 
-        refresh = client.post(
-            "/api/dms/auth/refresh",
-            json={"refresh_token": admin_data["refresh_token"]},
+        # Missing service grant is rejected (authorization).
+        from app.security import mint_gateway_token
+
+        bad_token = mint_gateway_token(
+            email="noservice@example.test",
+            roles=["CRM"],
+            lobs_and_locations=["*"],
+            local_role="admin",
         )
-        assert refresh.status_code == 200, refresh.text
-        replay = client.post(
-            "/api/dms/auth/refresh",
-            json={"refresh_token": admin_data["refresh_token"]},
-        )
-        assert replay.status_code == 401
-        logout = client.post(
-            "/api/dms/auth/logout",
-            headers={"Authorization": f"Bearer {refresh.json()['access_token']}"},
-            json={"refresh_token": refresh.json()["refresh_token"]},
-        )
-        assert logout.status_code == 200, logout.text
         assert (
             client.get(
                 "/api/dms/users/me",
-                headers={"Authorization": f"Bearer {refresh.json()['access_token']}"},
+                headers={"Authorization": f"Bearer {bad_token}"},
+            ).status_code
+            == 403
+        )
+
+        # Invalid token structure → 401
+        assert (
+            client.get(
+                "/api/dms/users/me",
+                headers={"Authorization": "Bearer not-a-jwt"},
             ).status_code
             == 401
         )
-        logged_out_refresh = client.post(
-            "/api/dms/auth/refresh",
-            json={"refresh_token": refresh.json()["refresh_token"]},
-        )
-        assert logged_out_refresh.status_code == 401
