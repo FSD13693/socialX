@@ -3,102 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SocialX — Sign in</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+    <title>SocialX — Open access</title>
     <link rel="stylesheet" href="socialx.css">
     <script>
-        // Inline: do not depend on gateway-auth.js being present in an old image
-        (function () {
-            var keys = ["jwtToken", "internalJWT", "internaljwt", "authToken", "access_token", "accessToken", "id_token", "idToken", "jwt", "token"];
-            function clean(v) {
-                if (v == null) return "";
-                var s = String(v).trim();
-                if ((s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') || (s.charAt(0) === "'" && s.charAt(s.length - 1) === "'")) s = s.slice(1, -1).trim();
-                s = s.replace(/^Bearer\s+/i, "").trim();
-                return s.length >= 8 ? s : "";
-            }
-            function findToken() {
-                for (var i = 0; i < keys.length; i++) {
-                    try {
-                        var a = clean(localStorage.getItem(keys[i]));
-                        if (a) return a;
-                        var b = clean(sessionStorage.getItem(keys[i]));
-                        if (b) return b;
-                    } catch (e) {}
-                }
-                try {
-                    var q = new URLSearchParams(location.search);
-                    return clean(q.get("jwtToken") || q.get("token") || q.get("access_token") || q.get("internalJWT"));
-                } catch (e) { return ""; }
-            }
-            var token = findToken();
-            if (token) {
-                try { localStorage.setItem("authToken", token); localStorage.setItem("jwtToken", token); localStorage.setItem("internalJWT", token); } catch (e) {}
-                location.replace("inbox.html");
-                return;
-            }
-            var host = location.hostname;
-            if (host !== "localhost" && host !== "127.0.0.1" && host !== "0.0.0.0") {
-                location.replace(location.origin + "/login");
-            }
-        })();
+        location.replace("inbox.html");
     </script>
-    <script src="gateway-auth.js"></script>
 </head>
 <body>
-<div class="sx-auth" id="localAuth" hidden>
+<div class="sx-auth">
     <div class="sx-auth-card">
-        <div class="sx-brand" style="padding:0 0 20px">
-            <div class="sx-brand-mark">X</div>
-            <div><div class="sx-brand-name" style="color:#111827">SocialX</div><div class="sx-brand-sub" style="color:#5B6478">Sign in with your cXfirst portal session</div></div>
-        </div>
-        <div class="sx-alert bad" id="errorMessage" role="alert" hidden style="margin-bottom:14px"></div>
-
-        <form id="tokenForm" class="sx-stack">
-            <h1 style="font-size:20px">Local development</h1>
-            <p class="sx-sub">SocialX no longer has local email/password login. Paste a CXFirst gateway JWT (same token voice-assist uses), or open this app behind the portal.</p>
-            <label class="sx-label" for="gatewayToken">Gateway JWT
-                <textarea class="sx-input" id="gatewayToken" rows="5" placeholder="Paste internalJWT / portal token" required style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
-            </label>
-            <button type="submit" class="sx-btn sx-btn-primary sx-btn-block sx-btn-lg" id="tokenSubmit">Continue</button>
-            <p class="sx-sub" style="text-align:center">Production users are redirected to <code>/login</code> on the portal.</p>
-        </form>
+        <h1 style="font-size:20px">Open access</h1>
+        <p class="sx-sub">Authentication is disabled. Redirecting to the inbox…</p>
+        <p><a class="sx-btn sx-btn-primary" href="inbox.html">Open inbox</a></p>
     </div>
 </div>
-<script>
-    const gw = window.SXGateway;
-    const errorMessage = document.getElementById("errorMessage");
-    const tokenForm = document.getElementById("tokenForm");
-
-    if (!gw || (gw.isLocalHost() && !gw.syncAuthToken())) {
-        document.getElementById("localAuth").hidden = false;
-    } else if (gw && !gw.isLocalHost()) {
-        gw.goToGatewayLogin();
-    }
-
-    function showError(message) { errorMessage.textContent = message; errorMessage.hidden = false; }
-
-    tokenForm.addEventListener("submit", event => {
-        event.preventDefault();
-        errorMessage.hidden = true;
-        const raw = document.getElementById("gatewayToken").value;
-        const token = gw ? gw.portalToken(raw) : String(raw || "").replace(/^Bearer\s+/i, "").trim();
-        if (!token || token.length < 8) {
-            showError("Paste a valid gateway JWT.");
-            return;
-        }
-        try {
-            localStorage.setItem("authToken", token);
-            localStorage.setItem("jwtToken", token);
-            localStorage.setItem("internalJWT", token);
-            localStorage.removeItem("refreshToken");
-        } catch (error) {
-            showError("Unable to store the token in this browser.");
-            return;
-        }
-        window.location.href = "inbox.html";
-    });
-</script>
 </body>
 </html>

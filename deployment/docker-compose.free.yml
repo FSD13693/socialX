@@ -1,0 +1,30 @@
+# Free / self-host all-in-one SocialX (open access, SQLite).
+# From repo root:
+#   docker compose -f deployment/docker-compose.free.yml up --build -d
+# Then open http://localhost:7080/
+
+services:
+  socialx:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.ui
+    container_name: socialx-free
+    ports:
+      - "7080:7080"
+      - "8080:80"
+    environment:
+      HOST: "127.0.0.1"
+      PORT: "8000"
+      DEBUG: "True"
+      ENVIRONMENT: "development"
+      DATABASE_URL: "sqlite:////app/backend/social_media_crm.db"
+      # Must be >= 32 chars for encrypted platform credentials
+      SECRET_KEY: "socialx-open-access-dev-secret-change-me-32"
+      WEBHOOK_VERIFY_TOKEN: "open-access-webhook-token"
+      CORS_ORIGINS: '["http://localhost","http://localhost:7080","http://127.0.0.1:7080","http://localhost:8080"]'
+    volumes:
+      - socialx_data:/app/backend
+    restart: unless-stopped
+
+volumes:
+  socialx_data:

@@ -18,7 +18,7 @@ from app.database import SessionLocal, init_db
 from app.models import TicketInteraction
 from config import settings
 from main import app
-from tests.auth_helpers import gateway_headers, register
+from tests.auth_helpers import open_headers, register
 
 
 @pytest.fixture
@@ -74,7 +74,7 @@ def test_account_owner_setting_and_manual_capture(crm):
     client, headers, _ = crm
     second_id, _ = register(client, "admin2", "admin2@example.test", role="agent")
     assert client.put(f"/api/dms/users/{second_id}", headers=headers, json={"role": "admin"}).status_code == 200
-    second_headers = gateway_headers(
+    second_headers = open_headers(
         "admin2@example.test", local_role="admin", username_hint="admin2"
     )
     platform = next(p for p in client.get("/api/dms/platforms", headers=headers).json()["data"]

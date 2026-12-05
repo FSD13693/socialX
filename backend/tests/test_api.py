@@ -17,25 +17,18 @@ from tests.auth_helpers import register
 def test_local_phase_one_api_flow():
     Base.metadata.drop_all(bind=engine)
     with TestClient(app) as client:
-        unauthenticated = client.get("/api/dms/auth/me")
-        assert unauthenticated.status_code == 401
-
+        # No token required in open-access mode.
         anonymous = client.get("/api/dms/auth/public")
         assert anonymous.status_code == 200
-        assert anonymous.json()["message"] == "Hello anonymous user"
+        assert "open-access" in anonymous.json()["message"]
+
+        me = client.get("/api/dms/auth/me")
+        assert me.status_code == 200, me.text
+        assert me.json()["local_role"] == "admin"
 
         admin_id, admin_headers = register(
             client, "firstadmin", "admin@example.test", role="admin"
         )
-        me = client.get("/api/dms/auth/me", headers=admin_headers)
-        assert me.status_code == 200, me.text
-        assert me.json()["emailID"] == "admin@example.test"
-        assert me.json()["local_role"] == "admin"
-
-        roles = client.get("/api/dms/auth/", headers=admin_headers)
-        assert roles.status_code == 200
-        assert "VAB" in roles.json() or "admin" in roles.json()
-
         agent_id, agent_headers = register(
             client, "agentone", "agent@example.test", role="agent"
         )
@@ -198,7 +191,8 @@ def test_local_phase_one_api_flow():
         )
         assert updated_settings.status_code == 200, updated_settings.text
         assert updated_settings.json()["data"]["auto_create_tickets"] is False
-        assert client.get("/api/dms/users", headers=admin_headers).json()["total"] == 2
+        # openadmin + firstadmin + agentone
+        assert client.get("/api/dms/users", headers=admin_headers).json()["total"] >= 2
 
         webhook = client.post(
             "/webhooks/social-media/facebook",
@@ -253,29 +247,3 @@ def test_local_phase_one_api_flow():
             "/webhooks/social-media/{platform}",
         }
         assert required_paths.issubset(schema["paths"])
-
-        # Missing service grant is rejected (authorization).
-        from app.security import mint_gateway_token
-
-        bad_token = mint_gateway_token(
-            email="noservice@example.test",
-            roles=["CRM"],
-            lobs_and_locations=["*"],
-            local_role="admin",
-        )
-        assert (
-            client.get(
-                "/api/dms/users/me",
-                headers={"Authorization": f"Bearer {bad_token}"},
-            ).status_code
-            == 403
-        )
-
-        # Invalid token structure → 401
-        assert (
-            client.get(
-                "/api/dms/users/me",
-                headers={"Authorization": "Bearer not-a-jwt"},
-            ).status_code
-            == 401
-        )

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, engine
 from main import app
-from tests.auth_helpers import gateway_headers, register
+from tests.auth_helpers import open_headers, register
 
 API = "/api/dms"
 
@@ -51,11 +51,10 @@ def test_admin_user_management():
         )
         assert weak.status_code == 422
 
-        # Gateway session for the provisioned user (password login removed).
-        lead_headers = gateway_headers(
+        # Open-access impersonation for the provisioned user.
+        lead_headers = open_headers(
             "lead.two@example.test",
             local_role="team_leader",
-            full_name="Lead Two",
             username_hint="leadtwo",
         )
         lead_me = client.get(f"{API}/users/me", headers=lead_headers)
@@ -88,7 +87,6 @@ def test_admin_user_management():
             == 204
         )
 
-        # Password reset still works as an admin maintenance action; auth remains gateway JWT.
         assert client.get(f"{API}/users/me", headers=lead_headers).status_code == 200
 
         assert client.delete(f"{API}/users/{user_id}", headers=admin).status_code == 204

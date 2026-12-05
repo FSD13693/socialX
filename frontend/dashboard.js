@@ -1,8 +1,7 @@
 const API_URL = localStorage.getItem("apiUrl") || "/api/dms";
 const gw = window.SXGateway || null;
-if (gw) gw.syncAuthToken();
-let currentToken = localStorage.getItem("authToken");
-let refreshToken = localStorage.getItem("refreshToken");
+let currentToken = null;
+let refreshToken = null;
 let currentUser = null;
 let currentInteractionId = null;
 let currentInteraction = null;
@@ -17,21 +16,10 @@ const pageSize = 50;
 const activePage = document.body.dataset.page;
 
 document.addEventListener("DOMContentLoaded", async () => {
-    try {
-        currentUser = JSON.parse(localStorage.getItem("user") || "null");
-    } catch {
-        currentUser = null;
-    }
-    if (gw) {
-        currentToken = gw.syncAuthToken();
-        if (!currentToken) {
-            gw.requireSessionOrRedirect();
-            return;
-        }
-    } else if (!currentToken || !currentUser) {
-        window.location.href = "/login.html";
-        return;
-    }
+    const verifiedUser = await apiCall("/users/me");
+    if (!verifiedUser) return;
+    currentUser = verifiedUser;
+    try { localStorage.setItem("user", JSON.stringify(verifiedUser)); } catch { /* ignore */ }
 
     const displayName = [currentUser.first_name, currentUser.last_name]
         .filter(Boolean)
@@ -39,10 +27,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const userNameElement = document.getElementById("userName");
     if (userNameElement) userNameElement.textContent = displayName;
     if (document.body.dataset.admin === "true" || activePage === "monitoring") {
-        const verifiedUser = await apiCall("/users/me");
-        if (!verifiedUser) return;
-        currentUser = verifiedUser;
-        localStorage.setItem("user", JSON.stringify(verifiedUser));
         if (document.body.dataset.admin === "true" && verifiedUser.role !== "admin") {
             document.querySelectorAll('[data-admin-only="true"]').forEach(item => item.remove());
             document.getElementById("adminAccessDenied").hidden = false;
@@ -69,9 +53,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 });
 
-async function apiCall(endpoint, method = "GET", body = null, retried = false) {
-    if (gw) currentToken = gw.syncAuthToken() || currentToken;
-    const headers = gw ? gw.authHeaders() : { Authorization: `Bearer ${currentToken}` };
+async function apiCall(endpoint, method = "GET", body = null) {
+    const headers = { Accept: "application/json" };
     const options = { method, headers, credentials: "include" };
     if (body !== null) {
         options.headers["Content-Type"] = "application/json";
@@ -86,19 +69,6 @@ async function apiCall(endpoint, method = "GET", body = null, retried = false) {
         return null;
     }
 
-    if (response.status === 401 && !retried && refreshToken && !(gw && !gw.isLocalHost())) {
-        const renewed = await renewAccessToken();
-        if (renewed) return apiCall(endpoint, method, body, true);
-    }
-    if (response.status === 401) {
-        if (gw && !gw.isLocalHost()) {
-            gw.goToGatewayLogin();
-            return null;
-        }
-        localStorage.clear();
-        window.location.href = "login.html";
-        return null;
-    }
     if (!response.ok) {
         let message = `Request failed (${response.status})`;
         try {
@@ -113,11 +83,6 @@ async function apiCall(endpoint, method = "GET", body = null, retried = false) {
     }
     if (response.status === 204) return true;
     return response.json();
-}
-
-async function renewAccessToken() {
-    // CXFirst gateway JWT only — no local refresh endpoint.
-    return false;
 }
 
 async function loadMonitoring() {
@@ -680,12 +645,5 @@ function showNotification(message, type = "info") {
 }
 
 async function logout() {
-    if (!window.confirm("Are you sure you want to logout?")) return;
-    if (gw && !gw.isLocalHost()) {
-        await gw.gatewayLogout();
-        return;
-    }
-    if (gw) gw.clearPortalTokens();
-    else localStorage.clear();
-    window.location.href = "/login.html";
+    showNotification("Open-access mode — no sign-out required.", "info");
 }

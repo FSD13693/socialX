@@ -5,38 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SocialX</title>
     <script>
-        (function () {
-            var keys = ["jwtToken", "internalJWT", "internaljwt", "authToken", "access_token", "accessToken", "id_token", "idToken", "jwt", "token"];
-            function clean(v) {
-                if (v == null) return "";
-                var s = String(v).trim().replace(/^Bearer\s+/i, "").trim();
-                if ((s.charAt(0) === '"' && s.charAt(s.length - 1) === '"')) s = s.slice(1, -1).trim();
-                return s.length >= 8 ? s : "";
-            }
-            function findToken() {
-                for (var i = 0; i < keys.length; i++) {
-                    try {
-                        var a = clean(localStorage.getItem(keys[i]));
-                        if (a) return a;
-                        var b = clean(sessionStorage.getItem(keys[i]));
-                        if (b) return b;
-                    } catch (e) {}
-                }
-                return "";
-            }
-            var token = findToken();
-            if (token) {
-                try { localStorage.setItem("authToken", token); localStorage.setItem("jwtToken", token); } catch (e) {}
-                location.replace("inbox.html");
-                return;
-            }
-            var host = location.hostname;
-            if (host !== "localhost" && host !== "127.0.0.1" && host !== "0.0.0.0") {
-                location.replace(location.origin + "/login");
-                return;
-            }
-            location.replace("login.html");
-        })();
+        // Open-access mode: no login gate.
+        location.replace("inbox.html");
     </script>
 </head>
 <body>
